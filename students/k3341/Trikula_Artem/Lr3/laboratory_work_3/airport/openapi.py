@@ -303,7 +303,7 @@ def describe_resource(operation, method, parts):
     describe(
         operation,
         tag,
-        f"{tag} · {title}",
+        f"{tag} - {title}",
         ". ".join(filter(None, (description, details))),
         status,
         errors,
