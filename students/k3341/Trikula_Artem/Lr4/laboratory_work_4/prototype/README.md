@@ -1,5 +1,37 @@
 # Рабочее место оператора аэропорта
 
+Клиент ЛР4, вариант 14, на Vue 3, Vuetify, Vue Router, Pinia и Axios. Подключается к серверу ЛР3 по REST API.
+
+## Запуск
+
+Подготовьте Django и PostgreSQL по [инструкции](../docs/setup.md). В этом каталоге выполните:
+
+```powershell
+npm ci
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+npm run dev -- --host 127.0.0.1 --port 5184
+```
+
+Откройте [приложение](http://127.0.0.1:5184/login). Адрес API настраивается через `VITE_API_BASE_URL` в `.env`. Учебная учётная запись после запуска `seed_airport_demo` — `airport_demo`, пароль `Airport-Swagger!2026`.
+
+Для production-сборки выполните `npm run build`, для её локального просмотра — `npm run preview -- --host 127.0.0.1 --port 5184`. Размещение на веб-сервере требует перенаправления неизвестных путей на `index.html`.
+
+## Документация
+
+- [Сайт MkDocs](https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr4/).
+- [Маршруты и сценарии](../docs/interface/index.md).
+- [Карта исходного кода](../docs/source/index.md).
+- [Проектирование](../docs/screens.md), [дизайн-система](../docs/design-system.md) и [компоновка](../docs/layouts.md).
+
+Снимки раннего прототипа сохранены в `docs/screenshots/prototype/` и `docs/screenshots/stage-5/`, снимки интегрированного приложения — в `docs/screenshots/stage-6/` относительно каталога лабораторной работы.
+
+<details>
+<summary>Архив: сценарии прототипа до интеграции с API (этапы 4–5)</summary>
+
+# Рабочее место оператора аэропорта
+
 Интерактивный прототип ЛР4, вариант 14. Десять связанных экранов используют локальные демонстрационные сервисы. Оператор работает с расписанием, продажами, пассажирами, аналитикой и учётной записью без сервера ЛР3. Все сведения о людях и документах вымышлены. Для проверки используйте только вымышленные данные.
 
 ## Локальный запуск
@@ -92,3 +124,5 @@ Vue 3, JavaScript, Composition API и SFC с script setup, Vite, Vuetify 3, Vue 
 
 
 Для этапа 6 заменить локальные операции auth.js контрактами Djoser, analytics.js запросами analytics/reports, а операции desk.js и seed — REST-ресурсами предметной области. Снимки шести новых экранов и двух вкладок аналитики доступны в [stage-5](../docs/screenshots/stage-5/).
+
+</details>

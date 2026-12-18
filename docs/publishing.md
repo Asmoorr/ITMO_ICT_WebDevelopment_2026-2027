@@ -38,7 +38,15 @@ python -m venv .venv-docs
 
 После отправки изменений в ветку main процесс Publish MkDocs собирает сайт и публикует его через GitHub Actions. Источник публикации GitHub Actions выбран в разделе Pages настроек репозитория.
 
-Справочник API аэропорта собирается по конфигурации ЛР 3 и включается в общий артефакт в каталоге `lr3/`. Пуш в ветку `lr3` проверяет обе сборки и сохраняет артефакт. Публикация выполняется из `main` в соответствии с настройками окружения GitHub Pages.
+Справочник API аэропорта собирается по конфигурации ЛР 3 и включается в общий артефакт в каталоге `lr3/`. Документация Vue-клиента собирается по конфигурации ЛР 4 в каталог `lr4/`. Пуш в ветку `lr4` проверяет все три сборки, а публикация выполняется из `main` в соответствии с настройками окружения GitHub Pages.
+
+Для локальной сборки общего сайта со справочниками из корня репозитория:
+
+```powershell
+.venv-docs/Scripts/python -m mkdocs build --strict
+.venv-docs/Scripts/python -m mkdocs build --strict -f students/k3341/Trikula_Artem/Lr3/laboratory_work_3/mkdocs.yml -d "$((Get-Location).Path)/site/lr3"
+.venv-docs/Scripts/python -m mkdocs build --strict -f students/k3341/Trikula_Artem/Lr4/laboratory_work_4/mkdocs.yml -d "$((Get-Location).Path)/site/lr4"
+```
 
 Документация обновляется при изменении страниц отчёта, исходников лабораторных работ, скриншотов и настроек сборки. Состояние публикации можно посмотреть на вкладке Actions репозитория.
 

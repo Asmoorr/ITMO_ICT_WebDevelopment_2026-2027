@@ -152,7 +152,7 @@ MDI, исходная толщина SVG без добавочного stroke, �
 
 ## 14. Статусы
 
-Сверено с [Flight и FlightSeat](../../../Lr3/laboratory_work_3/airport/models/flights.py), [BookingOrder и Ticket](../../../Lr3/laboratory_work_3/airport/models/sales.py) и [операциями](../../../Lr3/laboratory_work_3/airport/views.py). Роль задаёт все пять цветов §3. Первые три группы — StatusChip со значком и текстом. Просмотр доступен во всех состояниях.
+Сверено с [Flight и FlightSeat](https://github.com/Asmoorr/ITMO_ICT_WebDevelopment_2026-2027/blob/main/students/k3341/Trikula_Artem/Lr3/laboratory_work_3/airport/models/flights.py), [BookingOrder и Ticket](https://github.com/Asmoorr/ITMO_ICT_WebDevelopment_2026-2027/blob/main/students/k3341/Trikula_Artem/Lr3/laboratory_work_3/airport/models/sales.py) и [операциями](https://github.com/Asmoorr/ITMO_ICT_WebDevelopment_2026-2027/blob/main/students/k3341/Trikula_Artem/Lr3/laboratory_work_3/airport/views.py). Роль задаёт все пять цветов §3. Первые три группы — StatusChip со значком и текстом. Просмотр доступен во всех состояниях.
 
 |Сущность и источник|Подпись|Роль · MDI|Допустимое действие|
 |---|---|---|---|

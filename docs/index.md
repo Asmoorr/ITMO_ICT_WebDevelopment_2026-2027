@@ -32,6 +32,14 @@
 
 
 
+## Лабораторная работа №3: API аэропорта
+
+[Справочник API и исходного кода](https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr3/). Django REST Framework, PostgreSQL, OpenAPI и Djoser.
+
+## Лабораторная работа №4: Vue
+
+[Рабочее место оператора аэропорта](https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr4/). Интерфейс на Vue 3 и Vuetify, интеграция с API ЛР 3, сценарии оформления билетов, реестры и аналитика.
+
 ## Материалы
 
 - [Условие лабораторной работы](https://rendex85.github.io/ITMO_ICT_WebDevelopment_Docs/lab1/assignment/).

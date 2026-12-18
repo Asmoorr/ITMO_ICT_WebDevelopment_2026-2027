@@ -2,7 +2,7 @@ name: Publish MkDocs
 
 on:
   push:
-    branches: [main, lr3]
+    branches: [main, lr3, lr4]
     paths:
       - mkdocs.yml
       - requirements-docs.txt
@@ -36,6 +36,11 @@ jobs:
           python -m mkdocs build --strict
           -f students/k3341/Trikula_Artem/Lr3/laboratory_work_3/mkdocs.yml
           -d "${{ github.workspace }}/site/lr3"
+      - name: Build airport frontend documentation
+        run: >-
+          python -m mkdocs build --strict
+          -f students/k3341/Trikula_Artem/Lr4/laboratory_work_4/mkdocs.yml
+          -d "${{ github.workspace }}/site/lr4"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

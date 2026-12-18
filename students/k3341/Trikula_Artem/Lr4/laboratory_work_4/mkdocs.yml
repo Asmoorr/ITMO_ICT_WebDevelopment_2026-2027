@@ -1,0 +1,59 @@
+site_name: ЛР 4 — Рабочее место оператора аэропорта
+site_description: Интерфейс, сценарии работы и исходный код лабораторной работы
+site_url: https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr4/
+strict: true
+watch:
+  - prototype/src
+  - prototype/vite.config.js
+
+theme:
+  name: material
+  language: ru
+  features:
+    - content.code.copy
+    - navigation.indexes
+    - navigation.top
+    - search.highlight
+
+plugins:
+  - search:
+      lang: [ru, en]
+
+markdown_extensions:
+  - attr_list
+  - tables
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path:
+        - !relative $config_dir
+      check_paths: true
+
+nav:
+  - Обзор: index.md
+  - Запуск: setup.md
+  - Интерфейс:
+      - Маршруты и навигация: interface/index.md
+      - Вход и профиль: interface/auth.md
+      - Табло и рейс: interface/flights.md
+      - Оформление билета: interface/booking.md
+      - Пассажиры: interface/passengers.md
+      - Заказы и оплата: interface/orders.md
+      - Аналитика и отчёты: interface/analytics.md
+  - Проектирование:
+      - Функциональные требования: screens.md
+      - Визуальные концепции: visual-concepts.md
+      - Дизайн-система: design-system.md
+      - Компоновка экранов: layouts.md
+      - Прототипирование: prototype.md
+  - Исходный код:
+      - Карта проекта: source/index.md
+      - Приложение и маршрутизация: source/routing.md
+      - HTTP и аутентификация: source/api.md
+      - Данные и операции: source/desk.md
+      - Представления: source/views.md
+      - Компоненты: source/components.md
+      - Оформление и валидация: source/style.md
+  - Все лабораторные работы: https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/
