@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useDesk } from '../services/desk'
 import { mask, normalize, date } from '../format'
 import PersonForm from './PersonForm.vue'
+import PassengerSearch from './PassengerSearch.vue'
 const s = useDesk(),
   d = s.draft,
   form = ref('')
@@ -33,16 +34,7 @@ const years = (n) =>
     <v-btn variant="text" prepend-icon="mdi-plus" @click="form = 'person'">Добавить пассажира</v-btn>
   </div>
   <template v-if="!d.person">
-    <div>
-      <label for="find">ФИО или документ</label
-      ><v-text-field
-        id="find"
-        v-model="d.search"
-        clearable
-        prepend-inner-icon="mdi-magnify"
-        placeholder="Введите фамилию или номер паспорта"
-      />
-    </div>
+    <PassengerSearch v-model="d.search" />
     <div v-if="d.search" class="choices">
       <button v-for="p in matches" :key="p.passenger_id" @click="choose(p)">
         <span

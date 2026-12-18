@@ -57,7 +57,7 @@ onMounted(() => document.querySelector('.recent h3')?.focus({ preventScroll: tru
       <span class="count">{{ o.tickets.length }}</span
       ><small v-if="o.tickets.length && !active(o).length">Все билеты отменены</small>
     </div>
-    <section v-if="!o.tickets.length" class="panel pad stack">
+    <section v-if="!o.tickets.length && o.payment_status === 'pending' && o.office?.status === 'open'" class="panel pad stack">
       <h2>Без билетов</h2>
       <div class="formarea">
         <label for="resume">Выберите рейс</label
@@ -105,7 +105,7 @@ onMounted(() => document.querySelector('.recent h3')?.focus({ preventScroll: tru
         <div>
           <small>Стоимость</small>
           <h2>{{ money(t.price) }}</h2>
-          <p>Место {{ t.seat?.label || '—' }} {{ t.seat?.seat_class }}</p>
+          <p>Место {{ t.cancelled_at ? 'освобождено' : t.seat?.label || '—' }} {{ t.seat?.seat_class }}</p>
         </div>
       </div>
       <small class="rule" v-if="t.cancelled_at">Отменён {{ stamp(t.cancelled_at) }} МСК</small>
@@ -116,9 +116,10 @@ onMounted(() => document.querySelector('.recent h3')?.focus({ preventScroll: tru
           v-else
           variant="outlined"
           prepend-icon="mdi-seat-passenger"
+          :aria-label="(t.seat ? 'Сменить место' : 'Назначить место') + ' · Билет № ' + t.ticket_id + ', ' + t.person.full_name"
           @click="operate('seat', t)"
           >{{ t.seat ? 'Сменить место' : 'Назначить место' }}</v-btn
-        ><v-btn color="error" variant="text" @click="operate('cancel', t)">Отменить билет</v-btn>
+        ><v-btn color="error" variant="text" :aria-label="'Отменить билет № ' + t.ticket_id + ', ' + t.person.full_name" @click="operate('cancel', t)">Отменить билет</v-btn>
       </div>
     </article>
     <Operation v-if="action" :action="action" :order="o" :ticket="ticket" @close="action = ''" />

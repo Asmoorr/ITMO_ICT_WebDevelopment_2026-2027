@@ -1,3 +1,5 @@
+import { analyticsSeed } from "./analytics"
+
 const airports = [
   'Пулково|Санкт-Петербург',
   'Шереметьево|Москва',
@@ -167,5 +169,5 @@ export function seed() {
       tickets,
     }
   })
-  return { airports, flights, people, offices, orders }
+  return { airports, flights, people, offices, orders, ...analyticsSeed(flights, companies, routes, now) }
 }

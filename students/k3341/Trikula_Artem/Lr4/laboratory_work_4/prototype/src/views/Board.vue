@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
-import { useDesk, pause } from '../services/desk'
-import { status, path, iso, normalize, date, time } from '../format'
+import { useDesk } from '../services/desk'
+import { status, path, iso, normalize, date, time, safeFlightSearch } from '../format'
 import Chip from '../components/Chip.vue'
 import RoutePair from '../components/RoutePair.vue'
 import Times from '../components/Times.vue'
@@ -14,17 +14,30 @@ const q = computed(() =>
   ),
   expand = ref(false),
   loading = ref(false),
-  error = ref(s.take('read'))
+  error = ref(s.take('read')),
+  search = ref(q.value.search || '')
+const searchHint = computed(() => search.value.trim() && !safeFlightSearch(search.value, s.flights) ? 'Ищите по номеру рейса, например СВ 214.' : '')
 async function reload() {
   loading.value = true
-  await pause()
-  error.value = false
+  try { await s.refresh(); error.value = false } catch { error.value = true }
   loading.value = false
 }
 watch(q, () => (s.board = route.fullPath), { immediate: true })
-onBeforeRouteLeave(() => {
+onBeforeRouteLeave((to) => {
   s.scroll = window.scrollY
+  s.boardReturn = to.name === 'flight' ? { number: to.params.number, scroll: s.scroll } : null
 })
+watch(() => q.value.search, (value) => {
+  if (value !== safeFlightSearch(search.value, s.flights)) search.value = value || ''
+})
+function searchFor(value) {
+  search.value = value ?? ''
+  change('search', safeFlightSearch(search.value, s.flights))
+}
+function reset() {
+  search.value = ''
+  router.replace('/flights')
+}
 const airports = s.airports.map((a) => a.name)
 const states = Object.keys(status)
   .slice(0, 4)
@@ -43,11 +56,12 @@ const headers = [
 ]
 const count = computed(() => ['from', 'to', 'date', 'status'].filter((k) => q.value[k]).length)
 const rows = computed(() => {
-  const { search, from, to, date, status, sort, desc } = q.value
+  const { from, to, date, status, sort, desc, route: exact } = q.value
   return s.flights
     .filter(
       (f) =>
-        normalize(f.flight_number).includes(normalize(String(search || ''))) &&
+        normalize(f.flight_number).includes(normalize(search.value)) &&
+        (!exact || String(f.route.route_id) === exact) &&
         (!from || from === f.route.origin.name) &&
         (!to || to === f.route.destination.name) &&
         (!date || date === iso(f.planned_departure)) &&
@@ -69,16 +83,17 @@ const rows = computed(() => {
     })
 })
 const pages = computed(() => Math.ceil(rows.value.length / 25))
-const page = computed(() => Math.min(pages.value, Math.max(1, parseInt(q.value.page) || 1)))
+const page = computed(() => Math.max(1, Math.min(pages.value, Math.max(1, parseInt(q.value.page) || 1))))
 const visible = computed(() => rows.value.slice((page.value - 1) * 25, page.value * 25))
 function change(k, v) {
-  router.replace({ query: { ...q.value, page: undefined, [k]: v ? String(v) : undefined } })
+  router.replace({ query: { ...q.value, ...(k === "from" || k === "to" ? {route:undefined} : {}), search: safeFlightSearch(search.value, s.flights), page: undefined, [k]: v ? String(v) : undefined } })
   if (k === 'page') window.scrollTo(0, 0)
 }
 function sortBy(k) {
   router.replace({
     query: {
       ...q.value,
+      search: safeFlightSearch(search.value, s.flights),
       page: undefined,
       sort: k,
       desc: q.value.sort === k && !q.value.desc ? '1' : undefined,
@@ -91,7 +106,7 @@ function go(f) {
 </script>
 <template>
   <div class="heading">
-    <h1>Табло рейсов</h1>
+    <h1 tabindex="-1" id="board-heading">Табло рейсов</h1>
     <span class="count" aria-live="polite">{{ rows.length }}</span
     ><v-spacer /><small>Время вылета и прилёта · МСК</small>
   </div>
@@ -103,8 +118,9 @@ function go(f) {
           id="number"
           placeholder="Поиск"
           prepend-inner-icon="mdi-magnify"
-          :model-value="q.search"
-          @update:model-value="change('search', $event)"
+          :model-value="search"
+          :aria-describedby="searchHint ? 'search-hint' : undefined"
+          @update:model-value="searchFor"
           clearable
         />
       </div>
@@ -131,9 +147,10 @@ function go(f) {
           @update:model-value="change(key, $event)"
         />
       </div>
-      <v-btn variant="text" prepend-icon="mdi-restore" @click="router.replace('/flights')"
+      <v-btn variant="text" prepend-icon="mdi-restore" @click="reset"
         >Сбросить</v-btn
       >
+      <small v-if="searchHint" id="search-hint" class="search-hint" role="status">{{ searchHint }}</small>
     </div>
     <div class="mobile sorts">
       <v-btn
@@ -158,7 +175,7 @@ function go(f) {
       </h2>
       <v-btn
         variant="outlined"
-        @click="error || !s.flights.length ? reload() : router.replace('/flights')"
+        @click="error || !s.flights.length ? reload() : reset()"
         >{{ error || !s.flights.length ? 'Повторить' : 'Сбросить фильтры' }}</v-btn
       >
     </div>
@@ -183,7 +200,7 @@ function go(f) {
         <tbody>
           <tr v-for="f in visible" :key="f.flight_number" @click="go(f)">
             <td>
-              <router-link :to="path(f)" @click.stop :aria-label="'Открыть рейс ' + f.flight_number">{{
+              <router-link :to="path(f)" :data-flight="f.flight_number" @click.stop :aria-label="'Открыть рейс ' + f.flight_number">{{
                 f.flight_number
               }}</router-link>
             </td>
@@ -198,7 +215,7 @@ function go(f) {
           </tr>
         </tbody>
       </table>
-      <router-link class="mobile record" v-for="f in visible" :key="f.flight_number" :to="path(f)"
+      <router-link class="mobile record" v-for="f in visible" :key="f.flight_number" :to="path(f)" :data-flight="f.flight_number"
         ><div class="line">{{ f.flight_number }}<Chip :value="f.status" /></div>
         <RoutePair :flight="f" /><Times :flight="f" />
         <div class="line">{{ f.company }} <span>Открыть ›</span></div></router-link

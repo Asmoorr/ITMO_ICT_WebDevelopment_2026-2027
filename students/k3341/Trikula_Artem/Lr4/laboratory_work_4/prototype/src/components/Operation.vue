@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useDesk, active, total, freeSeats } from '../services/desk'
 import { money } from '../format'
 import SeatMap from './SeatMap.vue'
@@ -23,6 +23,11 @@ const title = pay
 const available = computed(() =>
   t.flight.seats.some((x) => x.base_price === t.price && freeSeats(t.flight).has(x.seat_id)),
 )
+onMounted(async () => {
+  if (!pay && !cancel) {
+    try { await s.readFlight(t.flight) } catch(e) { error.value = e.message }
+  }
+})
 async function save() {
   if (s.busy) return
   try {

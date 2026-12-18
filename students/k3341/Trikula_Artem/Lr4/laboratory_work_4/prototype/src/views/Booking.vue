@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDesk } from '../services/desk'
 import { path, date, money } from '../format'
@@ -16,13 +16,10 @@ const s = useDesk(),
 const steps = ['Пассажир', 'Касса', 'Проверка'],
   closed = computed(() => s.scenario === 'closed'),
   editing = ref(false),
-  nextSeat = ref(null)
+  nextSeat = ref(null),
+  stepContent = ref(null)
 const nextLabel = computed(() =>
-  d.step < 3
-    ? 'Далее'
-    : d.order
-      ? 'Создать билет к заказу № ' + d.order.order_id
-      : 'Создать заказ и билет',
+  d.order ? 'Создать билет к заказу № ' + d.order.order_id : 'Создать заказ и билет',
 )
 const offices = computed(() => (closed.value ? [] : s.offices.filter((o) => o.status === 'open')))
 const disabled = computed(
@@ -34,23 +31,43 @@ function jump(n) {
     window.scrollTo(0, 0)
   }
 }
+async function focusStep() {
+  await nextTick()
+  const heading = stepContent.value?.querySelector('h2')
+  if (heading) {
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }
+}
+watch(() => d.step, focusStep)
+onMounted(focusStep)
+// A repeated activation key must never trigger the next step or the final action.
+function preventRepeatedActivation(event) {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ') && !event.target.matches('input, textarea, [contenteditable]'))
+    event.preventDefault()
+}
 function change() {
   nextSeat.value = d.seat
   editing.value = true
 }
-function confirm() {
+async function verifyOrder() { finish(await s.verify()) }
+async function confirm() {
+  const lostSeat = !d.seat
   d.seat = nextSeat.value
   editing.value = false
   d.error = ''
+  if (lostSeat) await focusStep()
 }
-async function proceed() {
-  if (disabled.value) return
-  if (d.step < 3) jump(d.step + 1)
-  else finish(await s.issue())
+function proceed() {
+  if (!disabled.value && d.step < 3) jump(d.step + 1)
+}
+async function submit(event) {
+  if (disabled.value || d.step !== 3 || event.detail > 1) return
+  finish(await s.issue())
 }
 function finish(order) {
   if (!order) return
-  s.recent = order.tickets[0].ticket_id
+  s.recent = d.ticketId || order.tickets[0].ticket_id
   s.toast = 'Билет оформлен · Заказ № ' + order.order_id
   s.draft = null
   router.replace('/orders/' + order.order_id)
@@ -58,7 +75,7 @@ function finish(order) {
 </script>
 <template>
   <h1>Оформление билета</h1>
-  <div class="split">
+  <div class="split" @keydown.capture="preventRepeatedActivation">
     <section class="panel pad stack">
       <div class="steps">
         <button
@@ -77,10 +94,10 @@ function finish(order) {
       <v-alert v-if="d.error || d.order" :type="d.error ? 'error' : 'info'"
         ><b v-if="d.order">Заказ № {{ d.order.order_id }}. </b
         >{{ d.error || 'Продолжайте оформление в этом заказе.' }}
-        <v-btn v-if="d.verify" variant="text" @click="finish(s.verify())">Сверить заказ</v-btn
-        ><v-btn v-else-if="!d.seat" variant="text" @click="change">Выбрать место</v-btn></v-alert
+        <v-btn v-if="d.verify && !d.order" variant="text" to="/orders">Открыть реестр заказов</v-btn><v-btn v-else-if="d.verify" variant="text" @click="verifyOrder">Сверить заказ</v-btn
+        ><v-btn v-else-if="!d.seat && d.step !== 3" variant="text" @click="change">Выбрать место</v-btn></v-alert
       >
-      <div class="stack formarea" :inert="!!s.busy || d.verify">
+      <div ref="stepContent" class="stack formarea" :inert="!!s.busy || d.verify">
         <Passenger v-if="d.step === 1" />
         <template v-else-if="d.step === 2"
           ><h2>Касса оформления</h2>
@@ -105,19 +122,24 @@ function finish(order) {
           </div>
           <template v-else
             ><v-alert type="warning">Открытых касс нет. Черновик сохранён.</v-alert
-            ><v-btn variant="outlined" @click="s.take('closed')">Обновить список</v-btn></template
+            ><v-btn variant="outlined" @click="s.refresh()">Обновить список</v-btn></template
           ></template
         >
         <template v-else>
           <div class="line">
             <h2>Рейс и место</h2>
-            <v-btn variant="text" @click="change">Изменить</v-btn>
+            <v-btn v-if="d.seat" variant="text" @click="change">Изменить</v-btn>
           </div>
           <div>
-            <b>{{ f.flight_number }} · <RoutePair :flight="f" /></b><Times :flight="f" /><small
-              >МСК · {{ d.seat?.label || '—' }} · {{ d.seat?.seat_class }} ·
-              {{ money(d.seat?.base_price) }}</small
-            >
+            <b>{{ f.flight_number }} · <RoutePair :flight="f" /></b><Times :flight="f" />
+            <small v-if="d.seat">{{ ['МСК', d.seat.label, d.seat.seat_class, d.seat.base_price != null ? money(d.seat.base_price) : null].filter(Boolean).join(' · ') }}</small>
+            <template v-else>
+              <small>МСК</small>
+              <div class="line wrap mt-2">
+                <p>Место больше недоступно</p>
+                <v-btn variant="outlined" @click="change">Выбрать другое место</v-btn>
+              </div>
+            </template>
           </div>
           <div class="line rule">
             <h2>Пассажир и паспорт</h2>
@@ -143,21 +165,15 @@ function finish(order) {
           >Назад</v-btn
         >
         <div class="desktop">
-          <v-btn
-            :class="{ submit: d.step === 3 }"
-            :loading="!!s.busy"
-            :disabled="disabled"
-            @click="proceed"
-            >{{ nextLabel }}</v-btn
-          >
+          <v-btn v-if="d.step < 3" key="next" type="button" :disabled="disabled" @click="proceed">Далее</v-btn>
+          <v-btn v-else key="submit" type="button" class="submit" :loading="!!s.busy" :disabled="disabled" @click="submit">{{ nextLabel }}</v-btn>
         </div>
       </div>
       <small role="status" v-if="s.busy">{{ s.busy }}</small>
     </section>
     <Summary :flight="f" :draft="d" :seat="d.seat"
-      ><v-btn class="mobile" block :loading="!!s.busy" :disabled="disabled" @click="proceed">{{
-        nextLabel
-      }}</v-btn></Summary
+      ><v-btn v-if="d.step < 3" key="mobile-next" type="button" class="mobile" block :disabled="disabled" @click="proceed">Далее</v-btn>
+      <v-btn v-else key="mobile-submit" type="button" class="mobile" block :loading="!!s.busy" :disabled="disabled" @click="submit">{{ nextLabel }}</v-btn></Summary
     >
   </div>
   <Modal
