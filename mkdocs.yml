@@ -51,4 +51,5 @@ nav:
       - Модель данных: lr2/variant5/models.md
       - Представления и правила: lr2/variant5/implementation.md
       - Шаблоны и оформление: lr2/variant5/templates.md
+  - ЛР 3. API аэропорта: https://asmoorr.github.io/ITMO_ICT_WebDevelopment_2026-2027/lr3/
   - Сборка и публикация: publishing.md
